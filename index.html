@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Urenoverzicht</title>
+<meta name="claude:search" content="Urenoverzicht is een persoonlijk dashboard waar je een CSV- of Excel-export van een urenregistratie-app uploadt. Je ziet daarna totaal gewerkte uren, overuren boven een daggrens, geschat verdiend bedrag en staafgrafieken per maand. Vergelijkbaar met een timesheet-rapportage.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef2f4;--surf:#fff;--ink:#14222b;--mut:#5b6b75;--line:#cbd5db;--acc:#0f6b6b;--on:#fff;--ot:#b45f00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e171c;--surf:#16232a;--ink:#e6eef2;--mut:#93a5af;--line:#2b3d47;--acc:#4fc3c3;--on:#06201f;--ot:#f0a24a}}
+:root[data-theme="dark"]{--bg:#0e171c;--surf:#16232a;--ink:#e6eef2;--mut:#93a5af;--line:#2b3d47;--acc:#4fc3c3;--on:#06201f;--ot:#f0a24a}
+html{height:100%}*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:8px 0 16px;letter-spacing:-.01em}h2{font-size:1rem;margin:0 0 8px}
+section{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+button,select,input{font:inherit;color:var(--ink)}
+button{cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surf);padding:8px 14px}
+button.p{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.drop{display:block;border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center;cursor:pointer;color:var(--mut)}
+.drop.on{border-color:var(--acc);color:var(--ink)}.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mut);gap:3px}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}
+.sum div{display:flex;flex-direction:column}.sum b{font-size:1.5rem;line-height:1.2}.sum span{color:var(--mut);font-size:.85rem}
+.sum .ot b{color:var(--ot);font-size:2rem}
+svg{width:100%;height:auto;display:block}svg .t{fill:var(--mut);font-size:11px}
+.key{display:flex;gap:14px;font-size:.85rem;color:var(--mut);margin-top:6px}.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.sc{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left}.ot{color:var(--ot);font-weight:600}tfoot td{font-weight:600}
+.mut{color:var(--mut);font-size:.9rem}#imsg{color:var(--acc);margin:8px 0 0}
+</style></head>
+<body><main>
+<h1>Urenoverzicht</h1>
+
+<section>
+ <h2>Upload je uren</h2>
+ <label class="drop" id="drop"><input type="file" id="file" accept=".csv,.txt,.xlsx,.xls"><span>Kies je export (CSV of Excel) of sleep het bestand hierheen</span></label>
+ <div id="map" hidden>
+  <p id="found" class="mut"></p>
+  <div class="g" id="sel"></div>
+  <button class="p" id="imp">Importeren</button>
+ </div>
+ <p id="imsg" role="status"></p>
+ <p class="mut">Een dag die je opnieuw uploadt wordt vervangen, dus je mag steeds de hele export uploaden. Het bestand blijft op je toestel.</p>
+</section>
+
+<section id="emptyMsg"><p class="mut" style="margin:0">Nog geen uren. Upload hierboven je eerste export.</p></section>
+
+<div id="dash" hidden>
+<section>
+ <div class="g">
+  <label>Jaar<select id="yr"></select></label>
+  <label>Normale uren per dag<input type="number" id="norm" min="0" step="0.25"></label>
+  <label>Uurloon (euro)<input type="number" id="rate" min="0" step="0.01"></label>
+  <label>Overuren betaald als (%)<input type="number" id="mult" min="100" step="5"></label>
+ </div>
+ <div class="sum">
+  <div><b id="tot"></b><span>uren gewerkt</span></div>
+  <div class="ot"><b id="ot"></b><span>overuren</span></div>
+  <div><b id="days"></b><span>dagen</span></div>
+  <div><b id="avg"></b><span>uren per dag</span></div>
+  <div id="payBox"><b id="pay"></b><span>geschat verdiend</span></div>
+ </div>
+</section>
+<section><h2>Uren per maand</h2><div id="c1"></div><div class="key"><span><i style="background:var(--acc)"></i>Normaal</span><span><i style="background:var(--ot)"></i>Overuren</span></div></section>
+<section id="c2s"><h2>Verdiend per maand</h2><div id="c2"></div></section>
+<section class="sc"><table><thead><tr><th>Maand</th><th>Dagen</th><th>Uren</th><th>Overuren</th><th class="pc">Verdiend</th></tr></thead><tbody id="rows"></tbody><tfoot id="foot"></tfoot></table></section>
+<section><button id="wipe">Alle gegevens wissen</button></section>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),K='urenoverzicht-v1',p2=n=>String(n).padStart(2,'0');
+let S={days:{},set:{norm:8,rate:0,mult:100}},yr='',raw=null,hdr=0,col={},armed=false;
+try{const r=JSON.parse(localStorage.getItem(K));if(r&&r.days)S={days:r.days,set:Object.assign(S.set,r.set)}}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const nl=(n,d=2)=>n.toLocaleString('nl-BE',{maximumFractionDigits:d});
+const eur=(n,d=2)=>n.toLocaleString('nl-BE',{style:'currency',currency:'EUR',maximumFractionDigits:d});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---- inlezen ---- */
+function csv(t){
+ const L=t.split('\n').slice(0,5);
+ const d=[';','\t',','].map(c=>[c,L.reduce((a,l)=>a+l.split(c).length,0)]).sort((a,b)=>b[1]-a[1])[0][0];
+ const rows=[];let r=[],f='',q=false;
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c=='"')q=true;else if(c==d){r.push(f);f=''}
+  else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);f='';rows.push(r);r=[]}
+  else f+=c}
+ if(f||r.length){r.push(f);rows.push(r)}
+ return rows.filter(r=>r.some(x=>String(x).trim()!==''))}
+const ymd=(y,m,d)=>y+'-'+p2(m)+'-'+p2(d);
+function pd(v){
+ if(typeof v=='number'){if(v>20000&&v<80000){const t=new Date(Math.round((Math.floor(v)-25569)*864e5));return ymd(t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate())}return null}
+ const s=String(v).trim();let m;
+ if(m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))return ymd(+m[1],+m[2],+m[3]);
+ if(m=s.match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/)){let y=+m[3];if(y<100)y+=2000;return ymd(y,+m[2],+m[1])}
+ return null}
+function pt(v){
+ if(typeof v=='number')return v>=0&&v<1?Math.round(v*1440):null;
+ const s=String(v),m=s.match(/(\d{1,2})[:.hu](\d{2})/i);if(!m)return null;
+ let h=+m[1];if(/pm/i.test(s)&&h<12)h+=12;if(/am/i.test(s)&&h==12)h=0;return h*60+ +m[2]}
+function ph(v){
+ if(typeof v=='number')return v<1?v*24:v;
+ const s=String(v).trim().toLowerCase();if(!s)return null;let m;
+ if(m=s.match(/^(\d+):(\d{2})/))return +m[1]+m[2]/60;
+ if(m=s.match(/^(\d+)\s*[hu]\s*(\d+)?/))return +m[1]+(m[2]?m[2]/60:0);
+ const n=parseFloat(s.replace(',','.'));return isNaN(n)?null:n}
+function pb(v){
+ if(v===''||v==null)return 0;
+ if(typeof v=='number')return v<1?v*1440:v<=3?v*60:v;
+ const s=String(v).trim();let m;if(m=s.match(/^(\d+):(\d{2})/))return +m[1]*60+ +m[2];
+ const n=parseFloat(s.replace(',','.'));return isNaN(n)?0:(n<=3&&n%1?n*60:n)}
+const FD=[['date',/datum|date|^dag|day/],['start',/start|begin|aankomst|^in$|from|^van/],['end',/eind|einde|end|stop|^uit$|out|^tot|until/],['brk',/pauze|break|rust/],['hrs',/aantal uur|^uur|uren|hours|totaal|total|duur|duration|gewerkt|worked|netto|net/]];
+const BAD=/salaris|salary|loon|bedrag|€|pay|earn|wage|overuren|overtime|compens|percentage|verlof|afstand/,LB={date:'Datum',start:'Begin',end:'Einde',brk:'Pauze',hrs:'Gewerkte uren'};
+const ok=(k,re,c)=>re.test(c)&&!(k=='hrs'&&BAD.test(c));
+function detect(rows){
+ let best=0,bs=0;
+ rows.slice(0,10).forEach((r,i)=>{const h=r.map(c=>String(c).toLowerCase().trim());const sc=FD.filter(([k,re])=>h.some(c=>ok(k,re,c))).length;if(sc>bs){bs=sc;best=i}});
+ hdr=best;const h=rows[hdr].map(c=>String(c).toLowerCase().trim()),used=new Set();col={};
+ FD.forEach(([k,re])=>{const i=h.findIndex((c,j)=>!used.has(j)&&ok(k,re,c));if(i>=0){col[k]=i;used.add(i)}});
+ if(!(col.date>=0)&&col.start>=0&&rows.slice(hdr+1).some(r=>pd(r[col.start])))col.date=col.start}
+function parse(){
+ const out={};let n=0,bad=0;
+ raw.slice(hdr+1).forEach(r=>{
+  const d=col.date>=0?pd(r[col.date]):null;if(!d){bad++;return}
+  let h=col.hrs>=0?ph(r[col.hrs]):null;
+  if((h==null||h==0)&&col.start>=0&&col.end>=0){const a=pt(r[col.start]),b=pt(r[col.end]);if(a!=null&&b!=null){let m=b-a;if(m<0)m+=1440;h=Math.max(0,m-(col.brk>=0?pb(r[col.brk]):0))/60}}
+  if(h==null||!(h>0)){bad++;return}
+  out[d]=(out[d]||0)+h;n++});
+ return{out,n,bad}}
+function drawMap(){
+ const h=raw[hdr].map((c,i)=>String(c).trim()||('Kolom '+(i+1)));
+ $('sel').innerHTML=Object.keys(LB).map(k=>`<label>${LB[k]}<select data-k="${k}"><option value="-1">niet gebruiken</option>${h.map((c,i)=>`<option value="${i}"${col[k]===i?' selected':''}>${esc(c)}</option>`).join('')}</select></label>`).join('');
+ const p=parse(),ds=Object.keys(p.out).sort();
+ $('found').textContent=p.n?`${p.n} rijen gelezen: ${ds.length} dagen, van ${ds[0]} tot ${ds[ds.length-1]}. ${p.bad} rijen overgeslagen.`:'Nog niets herkend. Kies hieronder welke kolom wat is (datum en uren, of datum met begin en einde).';
+ $('imp').disabled=!p.n}
+$('sel').onchange=e=>{col[e.target.dataset.k]=+e.target.value;drawMap()};
+async function load(f){
+ try{let rows;
+  if(/\.xlsx?$/i.test(f.name)){if(typeof XLSX=='undefined')throw new Error('De Excel-lezer kon niet laden. Probeer de export als CSV.');
+   const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''})}
+  else rows=csv((await f.text()).replace(/^\uFEFF/,''));
+  if(rows.length<2)throw new Error('Het bestand lijkt leeg.');
+  raw=rows;detect(rows);$('map').hidden=false;$('imsg').textContent='';drawMap()}
+ catch(e){$('map').hidden=true;$('imsg').textContent=e.message||'Kon het bestand niet lezen.'}}
+$('file').onchange=e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''};
+const dr=$('drop');
+['dragenter','dragover'].forEach(t=>dr.addEventListener(t,e=>{e.preventDefault();dr.classList.add('on')}));
+['dragleave','drop'].forEach(t=>dr.addEventListener(t,e=>{e.preventDefault();dr.classList.remove('on')}));
+dr.addEventListener('drop',e=>{if(e.dataTransfer.files[0])load(e.dataTransfer.files[0])});
+$('imp').onclick=()=>{const p=parse();Object.assign(S.days,p.out);save();$('map').hidden=true;$('imsg').textContent=`Klaar: ${Object.keys(p.out).length} dagen toegevoegd of bijgewerkt.`;render()};
+
+/* ---- grafieken ---- */
+function nice(m){const p=10**Math.floor(Math.log10(m)),f=m/p;return(f<=1?1:f<=2?2:f<=5?5:10)*p}
+function chart(id,labels,series,fmt,title){
+ const W=640,H=230,L=52,B=34,T=10,R=8,n=labels.length;
+ const max=nice(Math.max(1e-9,...labels.map((_,i)=>series.reduce((a,s)=>a+s.v[i],0))));
+ const bw=(W-L-R)/n,bar=Math.min(bw*.7,48);
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">`;
+ for(let k=0;k<=4;k++){const y=T+(H-T-B)*(1-k/4);s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" style="stroke:var(--line)"/><text class="t" x="${L-6}" y="${y+4}" text-anchor="end">${fmt(max*k/4)}</text>`}
+ labels.forEach((lb,i)=>{let y=H-B;const x=L+bw*i+(bw-bar)/2;
+  series.forEach(se=>{const h=(H-T-B)*se.v[i]/max;y-=h;if(h>.3)s+=`<rect x="${x}" y="${y}" width="${bar}" height="${h}" style="fill:${se.c}"><title>${lb}: ${se.name} ${fmt(se.v[i])}</title></rect>`});
+  if(n<=14||i%Math.ceil(n/14)==0)s+=`<text class="t" x="${x+bar/2}" y="${H-12}" text-anchor="middle">${lb}</text>`});
+ $(id).innerHTML=s+'</svg>'}
+
+/* ---- overzicht ---- */
+function render(){
+ const s=S.set,ds=Object.keys(S.days).sort();
+ $('dash').hidden=!ds.length;$('emptyMsg').hidden=!!ds.length;if(!ds.length)return;
+ const years=[...new Set(ds.map(d=>d.slice(0,4)))];if(!years.includes(yr))yr='';
+ $('yr').innerHTML='<option value="">Alle jaren</option>'+years.map(y=>`<option${y===yr?' selected':''}>${y}</option>`).join('');
+ const M={};
+ ds.filter(d=>!yr||d.startsWith(yr)).forEach(d=>{const h=S.days[d],o=Math.max(0,h-s.norm),k=d.slice(0,7);
+  const m=M[k]=M[k]||{days:0,h:0,o:0,pay:0};m.days++;m.h+=h;m.o+=o;m.pay+=(h-o)*s.rate+o*s.rate*s.mult/100});
+ const ks=Object.keys(M).sort(),all=[];let[y,mo]=ks[0].split('-').map(Number);
+ for(;;){const k=y+'-'+p2(mo);all.push(k);if(k>=ks[ks.length-1])break;if(++mo>12){mo=1;y++}}
+ const Z={days:0,h:0,o:0,pay:0},get=k=>M[k]||Z;
+ const lab=all.map(k=>new Date(k+'-01T00:00:00').toLocaleDateString('nl-BE',{month:'short',year:'2-digit'}));
+ const T={days:0,h:0,o:0,pay:0};all.forEach(k=>{const m=get(k);for(const f in T)T[f]+=m[f]});
+ const rate=+s.rate>0;
+ $('tot').textContent=nl(T.h,1);$('ot').textContent=nl(T.o,1);$('days').textContent=T.days;$('avg').textContent=nl(T.days?T.h/T.days:0,1);
+ $('payBox').hidden=!rate;$('c2s').hidden=!rate;document.querySelectorAll('.pc').forEach(e=>e.hidden=!rate);$('pay').textContent=eur(T.pay,0);
+ chart('c1',lab,[{name:'Normaal',c:'var(--acc)',v:all.map(k=>get(k).h-get(k).o)},{name:'Overuren',c:'var(--ot)',v:all.map(k=>get(k).o)}],n=>nl(n,1),'Uren per maand');
+ if(rate)chart('c2',lab,[{name:'Verdiend',c:'var(--acc)',v:all.map(k=>get(k).pay)}],n=>eur(n,0),'Verdiend per maand');
+ const row=(a,m,tag)=>`<tr><${tag}>${a}</${tag}><${tag}>${m.days}</${tag}><${tag}>${nl(m.h,1)}</${tag}><${tag} class="ot">${m.o?nl(m.o,1):''}</${tag}>${rate?`<${tag} class="pc">${eur(m.pay)}</${tag}>`:''}</tr>`;
+ $('rows').innerHTML=all.map((k,i)=>row(lab[i],get(k),'td')).reverse().join('');
+ $('foot').innerHTML=row('Totaal',T,'td');
+}
+$('yr').onchange=e=>{yr=e.target.value;render()};
+['norm','rate','mult'].forEach(k=>{$(k).value=S.set[k];$(k).onchange=()=>{S.set[k]=+$(k).value||0;save();render()}});
+$('wipe').onclick=()=>{
+ if(!armed){armed=true;$('wipe').textContent='Klik nogmaals om alles te wissen';return}
+ S.days={};save();armed=false;$('wipe').textContent='Alle gegevens wissen';render()};
+render();
+</script></body></html>
