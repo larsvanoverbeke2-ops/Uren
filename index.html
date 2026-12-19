@@ -12,7 +12,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",sy
 main{max-width:860px;margin:0 auto;padding:16px}
 h1{font-size:1.5rem;margin:8px 0 16px;letter-spacing:-.01em}h2{font-size:1.05rem;margin:0 0 10px}
 section{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
-section.ov{border-left:4px solid var(--ot)}
+section.ov{border-left:4px solid var(--ot)}section.za{border-left:4px solid var(--acc)}h3{font-size:.95rem;margin:16px 0 4px}
 button,select,input{font:inherit;color:var(--ink)}
 button{cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surf);padding:8px 14px}
 button.p{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}button:disabled{opacity:.5;cursor:default}
@@ -83,10 +83,23 @@ td:first-child,th:first-child{text-align:left}.ot{color:var(--ot);font-weight:60
  <p class="mut">Overuren zijn de uren boven de normale uren per dag. Je loonbrief bepaalt wat echt geldt.</p>
 </section>
 
+<section class="za" id="zaBox">
+ <h2>Zaterdagen</h2>
+ <div class="sum">
+  <div><b id="zTot"></b><span>uren op zaterdag</span></div>
+  <div><b id="zDays"></b><span>zaterdagen gewerkt</span></div>
+  <div id="zPayBox"><b id="zPay"></b><span>geschat verdiend</span></div>
+ </div>
+ <div class="sc"><table><thead><tr><th>Maand</th><th>Zaterdagen</th><th>Uren</th><th class="pc">Verdiend</th></tr></thead><tbody id="zrows"></tbody><tfoot id="zfoot"></tfoot></table></div>
+ <p class="mut">Zaterdagen tellen niet mee bij de gewerkte uren, de overuren en de dagen hierboven.</p>
+</section>
+
 <section>
  <h2>Dagen per maand</h2>
  <div class="mh"><label>Maand<select id="mon"></select></label></div>
  <div class="sc"><table><thead><tr><th>Dag</th><th>Gewerkt (u:mm)</th><th>Normaal</th><th>Overuren</th></tr></thead><tbody id="drows"></tbody><tfoot id="dfoot"></tfoot></table></div>
+ <div id="zdBox"><h3>Zaterdagen (niet meegeteld)</h3>
+ <div class="sc"><table><thead><tr><th>Dag</th><th>Gewerkt (u:mm)</th></tr></thead><tbody id="zdrows"></tbody><tfoot id="zdfoot"></tfoot></table></div></div>
 </section>
 
 <section><button id="wipe">Alle gegevens wissen</button></section>
@@ -207,9 +220,9 @@ function render(){
  if(yr===null||(yr!==''&&!years.includes(yr)))yr=years[years.length-1];
  $('yr').innerHTML='<option value="">Alle jaren</option>'+years.map(y=>`<option${y===yr?' selected':''}>${y}</option>`).join('');
  const D=ds.map(d=>{const h=S.days[d],o=Math.max(0,h-s.norm);
-  return{d,h,n:h-o,o,k:d.slice(0,7)}}).filter(x=>!yr||x.d.startsWith(yr));
- const M={};D.forEach(x=>{const m=M[x.k]=M[x.k]||{days:0,h:0,n:0,o:0};m.days++;F.forEach(f=>m[f]+=x[f])});
- const ks=Object.keys(M).sort(),all=[];let[y,mo]=ks[0].split('-').map(Number);
+  return{d,h,n:h-o,o,k:d.slice(0,7),z:new Date(d+'T00:00:00').getDay()===6}}).filter(x=>!yr||x.d.startsWith(yr));
+ const M={},ZM={};D.forEach(x=>{const G=x.z?ZM:M,m=G[x.k]=G[x.k]||{days:0,h:0,n:0,o:0};m.days++;F.forEach(f=>m[f]+=x[f])});
+ const ks=[...new Set(D.map(x=>x.k))].sort(),all=[];let[y,mo]=ks[0].split('-').map(Number);
  for(;;){const k=y+'-'+p2(mo);all.push(k);if(k>=ks[ks.length-1])break;if(++mo>12){mo=1;y++}}
  const Z={days:0,h:0,n:0,o:0},get=k=>M[k]||Z;
  const lab=all.map(k=>new Date(k+'-01T00:00:00').toLocaleDateString('nl-BE',{month:'short',year:'2-digit'}));
@@ -228,12 +241,21 @@ function render(){
  chart('c2',lab,[{name:'Overuren',c:'var(--ot)',v:all.map(k=>get(k).o)}],n=>nl(n,1),'Overuren per maand');
  const r2=(a,m,t)=>`<tr><${t}>${a}</${t}><${t} class="ot">${nl(m.o,1)}</${t}></tr>`;
  $('orows').innerHTML=all.map((k,i)=>r2(lab[i],get(k),'td')).reverse().join('');$('ofoot').innerHTML=r2('Totaal',T,'td');
+ /* zaterdagen */
+ const zk=all.filter(k=>ZM[k]),ZT={days:0,h:0,n:0,o:0};zk.forEach(k=>{for(const f in ZT)ZT[f]+=ZM[k][f]});
+ $('zaBox').hidden=!zk.length;$('zTot').textContent=nl(ZT.h,1);$('zDays').textContent=ZT.days;
+ $('zPayBox').hidden=!rate;$('zPay').textContent=eur(pN(ZT)+pO(ZT),0);
+ const r3=(a,m)=>`<tr><td>${a}</td><td>${m.days}</td><td>${nl(m.h,1)}</td>${rate?`<td class="pc">${eur(pN(m)+pO(m))}</td>`:''}</tr>`;
+ $('zrows').innerHTML=zk.map(k=>r3(lab[all.indexOf(k)],ZM[k])).reverse().join('');$('zfoot').innerHTML=r3('Totaal',ZT);
  /* dagen per maand */
- const mks=all.filter(k=>M[k]);if(!mks.includes(mon))mon=mks[mks.length-1];
+ const mks=all.filter(k=>M[k]||ZM[k]);if(!mks.includes(mon))mon=mks[mks.length-1];
  $('mon').innerHTML=[...mks].reverse().map(k=>`<option value="${k}"${k===mon?' selected':''}>${new Date(k+'-01T00:00:00').toLocaleDateString('nl-BE',{month:'long',year:'numeric'})}</option>`).join('');
- const dm=D.filter(x=>x.k===mon),dt=get(mon);
+ const dm=D.filter(x=>x.k===mon&&!x.z),zm=D.filter(x=>x.k===mon&&x.z),dt=get(mon);
  $('drows').innerHTML=dm.map(x=>`<tr><td>${new Date(x.d+'T00:00:00').toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'short'})}</td><td>${hm(x.h)}</td><td>${hm(x.n)}</td><td class="ot">${x.o?hm(x.o):''}</td></tr>`).join('');
  $('dfoot').innerHTML=`<tr><td>${dt.days} dagen</td><td>${hm(dt.h)}</td><td>${hm(dt.n)}</td><td class="ot">${dt.o?hm(dt.o):''}</td></tr>`;
+ $('zdBox').hidden=!zm.length;
+ $('zdrows').innerHTML=zm.map(x=>`<tr><td>${new Date(x.d+'T00:00:00').toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'short'})}</td><td>${hm(x.h)}</td></tr>`).join('');
+ $('zdfoot').innerHTML=zm.length?`<tr><td>${zm.length} ${zm.length===1?'zaterdag':'zaterdagen'}</td><td>${hm(ZM[mon].h)}</td></tr>`:'';
 }
 $('yr').onchange=e=>{yr=e.target.value;render()};
 $('mon').onchange=e=>{mon=e.target.value;render()};
