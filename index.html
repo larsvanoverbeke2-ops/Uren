@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8">
 <title>Urenoverzicht</title>
-<meta name="claude:search" content="Urenoverzicht is een persoonlijk dashboard waar je een CSV- of Excel-export van een urenregistratie-app uploadt. Je ziet gewerkte uren, overuren apart met teller voor netto-overuren en overuren zonder recuperatie, een overzicht per maand met alle dagen en een geschat bedrag.">
+<meta name="claude:search" content="Urenoverzicht is een persoonlijk dashboard waar je een CSV- of Excel-export van een urenregistratie-app uploadt. Je ziet gewerkte uren, overuren apart, een overzicht per maand met alle dagen en een geschat bedrag.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#eef2f4;--surf:#fff;--ink:#14222b;--mut:#5b6b75;--line:#cbd5db;--acc:#0f6b6b;--on:#fff;--ot:#b45f00;--ot2:#7d4aa8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e171c;--surf:#16232a;--ink:#e6eef2;--mut:#93a5af;--line:#2b3d47;--acc:#4fc3c3;--on:#06201f;--ot:#f0a24a;--ot2:#c79af0}}
-:root[data-theme="dark"]{--bg:#0e171c;--surf:#16232a;--ink:#e6eef2;--mut:#93a5af;--line:#2b3d47;--acc:#4fc3c3;--on:#06201f;--ot:#f0a24a;--ot2:#c79af0}
+:root{--bg:#eef2f4;--surf:#fff;--ink:#14222b;--mut:#5b6b75;--line:#cbd5db;--acc:#0f6b6b;--on:#fff;--ot:#b45f00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e171c;--surf:#16232a;--ink:#e6eef2;--mut:#93a5af;--line:#2b3d47;--acc:#4fc3c3;--on:#06201f;--ot:#f0a24a}}
+:root[data-theme="dark"]{--bg:#0e171c;--surf:#16232a;--ink:#e6eef2;--mut:#93a5af;--line:#2b3d47;--acc:#4fc3c3;--on:#06201f;--ot:#f0a24a}
 html{height:100%}*,*::before,*::after{box-sizing:inherit}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-variant-numeric:tabular-nums}
 main{max-width:860px;margin:0 auto;padding:16px}
@@ -25,12 +25,9 @@ input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:12px}
 .sum div{display:flex;flex-direction:column}.sum b{font-size:1.4rem;line-height:1.2}.sum span{color:var(--mut);font-size:.85rem}
 .sum .ot b{color:var(--ot);font-size:2rem}
-.lim{display:grid;gap:12px;margin:4px 0 14px}.lh{display:flex;justify-content:space-between;font-size:.9rem;margin-bottom:4px}
-.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;width:0}
 svg{width:100%;height:auto;display:block}svg .t{fill:var(--mut);font-size:11px}
-.key{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--mut);margin:6px 0 10px}.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
 .sc{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line)}
-td:first-child,th:first-child{text-align:left}.ot{color:var(--ot);font-weight:600}.o2{color:var(--ot2);font-weight:600}tfoot td{font-weight:600}
+td:first-child,th:first-child{text-align:left}.ot{color:var(--ot);font-weight:600}tfoot td{font-weight:600}
 .mut{color:var(--mut);font-size:.9rem}#imsg{color:var(--acc);margin:8px 0 0}
 .mh{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:10px}.mh label{min-width:200px}
 [hidden]{display:none!important}
@@ -58,9 +55,7 @@ td:first-child,th:first-child{text-align:left}.ot{color:var(--ot);font-weight:60
   <label>Jaar<select id="yr"></select></label>
   <label>Normale uren per dag<input type="number" id="norm" min="0" step="0.25"></label>
   <label>Uurloon (euro)<input type="number" id="rate" min="0" step="0.01"></label>
-  <label>Overloon na de netto-uren (%)<input type="number" id="mult" min="100" step="5"></label>
-  <label>Netto-overuren per jaar<input type="number" id="net" min="0" step="1"></label>
-  <label>Vrijwillige overuren per jaar<input type="number" id="cap" min="0" step="1"></label>
+  <label>Overuren betaald als (%)<input type="number" id="mult" min="100" step="5"></label>
  </div>
 </section>
 
@@ -83,15 +78,9 @@ td:first-child,th:first-child{text-align:left}.ot{color:var(--ot);font-weight:60
   <div><b id="hTot"></b><span>totaal uren, met overuren</span></div>
   <div id="oPayBox"><b id="oPay"></b><span>geschat verdiend</span></div>
  </div>
- <div class="lim" id="lim">
-  <div><div class="lh"><span>Netto (bruto = netto)</span><b id="t1v"></b></div><div class="bar"><i id="t1b" style="background:var(--ot)"></i></div></div>
-  <div><div class="lh"><span>Zonder recuperatie</span><b id="t2v"></b></div><div class="bar"><i id="t2b" style="background:var(--ot2)"></i></div></div>
-  <div id="t3w"><div class="lh"><span>Boven het maximum</span><b id="t3v"></b></div></div>
- </div>
  <div id="c2"></div>
- <div class="key"><span><i style="background:var(--ot)"></i>Netto</span><span><i style="background:var(--ot2)"></i>Zonder recuperatie</span><span class="c3"><i style="background:var(--mut)"></i>Boven maximum</span></div>
- <div class="sc"><table><thead><tr><th>Maand</th><th>Overuren</th><th>Netto</th><th>Zonder recup.</th><th class="c3">Boven max.</th></tr></thead><tbody id="orows"></tbody><tfoot id="ofoot"></tfoot></table></div>
- <p class="mut">Overuren zijn de uren boven de normale uren per dag. Ze worden per jaar op volgorde ingedeeld: eerst de netto-uren, daarna de uren zonder recuperatie. Je loonbrief bepaalt wat echt geldt.</p>
+ <div class="sc"><table><thead><tr><th>Maand</th><th>Overuren</th></tr></thead><tbody id="orows"></tbody><tfoot id="ofoot"></tfoot></table></div>
+ <p class="mut">Overuren zijn de uren boven de normale uren per dag. Je loonbrief bepaalt wat echt geldt.</p>
 </section>
 
 <section>
@@ -106,7 +95,7 @@ td:first-child,th:first-child{text-align:left}.ot{color:var(--ot);font-weight:60
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),K='urenoverzicht-v1',p2=n=>String(n).padStart(2,'0');
-let S={days:{},set:{norm:8,rate:0,mult:100,net:240,cap:360}},yr=null,mon=null,raw=null,hdr=0,col={},armed=false;
+let S={days:{},set:{norm:8,rate:0,mult:100}},yr=null,mon=null,raw=null,hdr=0,col={},armed=false;
 try{const r=JSON.parse(localStorage.getItem(K));if(r&&r.days)S={days:r.days,set:Object.assign(S.set,r.set)}}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const nl=(n,d=2)=>n.toLocaleString('nl-BE',{maximumFractionDigits:d});
@@ -210,25 +199,23 @@ function chart(id,labels,series,fmt,title){
  $(id).innerHTML=s+'</svg>'}
 
 /* ---- overzicht ---- */
-const F=['h','n','o','t1','t2','t3'];
+const F=['h','n','o'];
 function render(){
  const s=S.set,ds=Object.keys(S.days).sort(),rate=+s.rate>0;
  $('dash').hidden=!ds.length;$('emptyMsg').hidden=!!ds.length;if(!ds.length)return;
  const years=[...new Set(ds.map(d=>d.slice(0,4)))];
  if(yr===null||(yr!==''&&!years.includes(yr)))yr=years[years.length-1];
  $('yr').innerHTML='<option value="">Alle jaren</option>'+years.map(y=>`<option${y===yr?' selected':''}>${y}</option>`).join('');
- const cap=Math.max(+s.cap||0,+s.net||0),used={};
- const D=ds.map(d=>{const h=S.days[d],o=Math.max(0,h-s.norm),y=d.slice(0,4),c0=used[y]||0,c1=c0+o,f=(x,l)=>Math.min(x,l);used[y]=c1;
-  const t1=f(c1,s.net)-f(c0,s.net),t2=f(c1,cap)-f(c0,cap)-t1;return{d,h,n:h-o,o,t1,t2,t3:o-t1-t2,k:d.slice(0,7),y}}).filter(x=>!yr||x.y===yr);
- const M={};D.forEach(x=>{const m=M[x.k]=M[x.k]||{days:0,h:0,n:0,o:0,t1:0,t2:0,t3:0};m.days++;F.forEach(f=>m[f]+=x[f])});
+ const D=ds.map(d=>{const h=S.days[d],o=Math.max(0,h-s.norm);
+  return{d,h,n:h-o,o,k:d.slice(0,7)}}).filter(x=>!yr||x.d.startsWith(yr));
+ const M={};D.forEach(x=>{const m=M[x.k]=M[x.k]||{days:0,h:0,n:0,o:0};m.days++;F.forEach(f=>m[f]+=x[f])});
  const ks=Object.keys(M).sort(),all=[];let[y,mo]=ks[0].split('-').map(Number);
  for(;;){const k=y+'-'+p2(mo);all.push(k);if(k>=ks[ks.length-1])break;if(++mo>12){mo=1;y++}}
- const Z={days:0,h:0,n:0,o:0,t1:0,t2:0,t3:0},get=k=>M[k]||Z;
+ const Z={days:0,h:0,n:0,o:0},get=k=>M[k]||Z;
  const lab=all.map(k=>new Date(k+'-01T00:00:00').toLocaleDateString('nl-BE',{month:'short',year:'2-digit'}));
- const T={days:0,h:0,n:0,o:0,t1:0,t2:0,t3:0};all.forEach(k=>{const m=get(k);for(const f in T)T[f]+=m[f]});
- const pN=m=>m.n*s.rate,pO=m=>m.t1*s.rate+(m.t2+m.t3)*s.rate*s.mult/100;
+ const T={days:0,h:0,n:0,o:0};all.forEach(k=>{const m=get(k);for(const f in T)T[f]+=m[f]});
+ const pN=m=>m.n*s.rate,pO=m=>m.o*s.rate*s.mult/100;
  document.querySelectorAll('.pc').forEach(e=>e.hidden=!rate);
- document.querySelectorAll('.c3').forEach(e=>e.hidden=!(T.t3>0));
  /* gewerkte uren */
  $('nTot').textContent=nl(T.n,1);$('days').textContent=T.days;$('avg').textContent=nl(T.days?T.h/T.days:0,1);
  $('nPayBox').hidden=!rate;$('nPay').textContent=eur(pN(T),0);
@@ -238,14 +225,8 @@ function render(){
  /* overuren */
  $('otT').textContent=nl(T.o,1);$('hTot').textContent=nl(T.h,1);
  $('oPayBox').hidden=!rate;$('oPay').textContent=eur(pO(T),0);
- $('lim').hidden=yr==='';
- if(yr!==''){
-  const l2=Math.max(0,cap-s.net);
-  $('t1v').textContent=`${nl(T.t1,1)} van ${nl(+s.net)} uur`;$('t1b').style.width=Math.min(100,s.net?T.t1/s.net*100:0)+'%';
-  $('t2v').textContent=`${nl(T.t2,1)} van ${nl(l2)} uur`;$('t2b').style.width=Math.min(100,l2?T.t2/l2*100:0)+'%';
-  $('t3w').hidden=!(T.t3>0);$('t3v').textContent=nl(T.t3,1)+' uur'}
- chart('c2',lab,[{name:'Netto',c:'var(--ot)',v:all.map(k=>get(k).t1)},{name:'Zonder recuperatie',c:'var(--ot2)',v:all.map(k=>get(k).t2)},{name:'Boven maximum',c:'var(--mut)',v:all.map(k=>get(k).t3)}],n=>nl(n,1),'Overuren per maand');
- const r2=(a,m,t)=>`<tr><${t}>${a}</${t}><${t} class="ot">${nl(m.o,1)}</${t}><${t}>${nl(m.t1,1)}</${t}><${t}>${nl(m.t2,1)}</${t}><${t} class="c3"${T.t3>0?'':' hidden'}>${nl(m.t3,1)}</${t}></tr>`;
+ chart('c2',lab,[{name:'Overuren',c:'var(--ot)',v:all.map(k=>get(k).o)}],n=>nl(n,1),'Overuren per maand');
+ const r2=(a,m,t)=>`<tr><${t}>${a}</${t}><${t} class="ot">${nl(m.o,1)}</${t}></tr>`;
  $('orows').innerHTML=all.map((k,i)=>r2(lab[i],get(k),'td')).reverse().join('');$('ofoot').innerHTML=r2('Totaal',T,'td');
  /* dagen per maand */
  const mks=all.filter(k=>M[k]);if(!mks.includes(mon))mon=mks[mks.length-1];
@@ -256,7 +237,7 @@ function render(){
 }
 $('yr').onchange=e=>{yr=e.target.value;render()};
 $('mon').onchange=e=>{mon=e.target.value;render()};
-['norm','rate','mult','net','cap'].forEach(k=>{$(k).value=S.set[k];$(k).onchange=()=>{S.set[k]=+$(k).value||0;save();render()}});
+['norm','rate','mult'].forEach(k=>{$(k).value=S.set[k];$(k).onchange=()=>{S.set[k]=+$(k).value||0;save();render()}});
 $('wipe').onclick=()=>{
  if(!armed){armed=true;$('wipe').textContent='Klik nogmaals om alles te wissen';return}
  S.days={};save();armed=false;$('wipe').textContent='Alle gegevens wissen';render()};
